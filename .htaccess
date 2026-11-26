@@ -1,0 +1,25 @@
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Block access to sensitive directories
+    RewriteRule ^(app|storage|database|docs|tests|vendor|dist|bin)(/|$) - [F,L,NC]
+
+    # Protect configuration files
+    RewriteRule ^(\.env|\.env\.example|composer\.(json|lock)|setup\.php|router\.php)$ - [F,L,NC]
+
+    # Block SQL and log files
+    RewriteRule \.(sql|log)$ - [F,L,NC]
+
+    # Route API requests to the PHP front controller
+    RewriteRule ^api/?$ api/index.php [QSA,L]
+    RewriteRule ^api/.*$ api/index.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
