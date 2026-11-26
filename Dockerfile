@@ -53,3 +53,9 @@ EXPOSE 10000
 
 # Start Apache
 CMD ["apache2-foreground"]
+RUN printf '<Directory /var/www/html>\n\
+    AllowOverride All\n\
+    Require all granted\n\
+</Directory>\n' \
+    > /etc/apache2/conf-available/epap.conf \
+    && a2enconf epap
