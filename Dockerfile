@@ -1,5 +1,4 @@
 
-# EPAP - TechNova Deployment on Render
 FROM php:8.2-apache
 
 # Install required PHP extensions
