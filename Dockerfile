@@ -1,15 +1,54 @@
+
 FROM php:8.2-apache
 
-RUN docker-php-ext-install pdo pdo_mysql mysqli
+# Install required system libraries
+RUN apt-get update && apt-get install -y \
+    libonig-dev \
+    libcurl4-openssl-dev \
+    && docker-php-ext-install \
+    pdo_mysql \
+    mbstring \
+    curl \
+    && a2enmod rewrite headers \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN a2enmod rewrite
+# Install Composer
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# Set application directory
 WORKDIR /var/www/html
 
-COPY . /var/www/html/
+# Install PHP dependencies
+COPY composer.json ./
+RUN composer install \
+    --no-dev \
+    --no-interaction \
+    --prefer-dist \
+    --optimize-autoloader
 
-RUN chown -R www-data:www-data /var/www/html
+# Copy EPAP application files
+COPY . .
 
-EXPOSE 10000
+# Enable Apache .htaccess configuration
+RUN sed -ri \
+    's/AllowOverride None/AllowOverride All/g' \
+    /etc/apache2/apache2.conf
 
-CMD ["bash", "-c", "sed -i 's/Listen 80/Listen ${PORT:-10000}/' /etc/apache2/ports.conf && sed -i 's/:80>/:${PORT:-10000}>/' /etc/apache2/sites-available/000-default.conf && apache2-foreground"]
+# Create required storage directories
+RUN mkdir -p \
+    storage/uploads \
+    storage/logs \
+    storage/mail \
+    storage/backups \
+    && chown -R www-data:www-data storage \
+    && chmod -R 775 storage
+
+# Configure PHP
+RUN echo "upload_max_filesize=10M" \
+    > /usr/local/etc/php/conf.d/epap.ini \
+    && echo "post_max_size=12M" \
+    >> /usr/local/etc/php/conf.d/epap.ini
+
+EXPOSE 80
+
+CMD ["apache2-foreground"]
